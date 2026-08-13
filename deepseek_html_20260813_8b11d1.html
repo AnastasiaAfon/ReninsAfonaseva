@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Интерактивный глоссарий</title>
+    <style>
+        /* ----- ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ (из вашего лонгрида) ----- */
+        :root {
+            --purple: #38056C;
+            --green: #79FF3A;
+            --lavender: #CCC8FF;
+            --violet: #9A92FF;
+            --white: #FFFFFF;
+            --ink: #260044;
+            --muted: #6B5B7B;
+            --line: rgba(56, 5, 108, 0.14);
+            --shadow: 0 22px 56px rgba(56, 5, 108, 0.14);
+            --radius-xl: 34px;
+            --radius-lg: 24px;
+            --radius-md: 18px;
+            --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            --font-display: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+            --soft: #F4F1FF;
+            --soft-2: #F8F6FF;
+            --deep: #21003F;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background: var(--soft-2);
+            color: var(--ink);
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* ----- КАРТОЧКА ГЛОССАРИЯ (в стиле лонгрида) ----- */
+        .glossary-card {
+            max-width: 1100px;
+            width: 100%;
+            background: var(--white);
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow);
+            padding: 40px 36px 36px;
+            border: 1px solid var(--line);
+            transition: all 0.2s;
+        }
+
+        /* Заголовок */
+        .glossary-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 8px;
+        }
+
+        .glossary-header h1 {
+            font-family: var(--font-display);
+            font-size: clamp(36px, 4.6vw, 56px);
+            font-weight: 850;
+            letter-spacing: -0.04em;
+            color: var(--purple);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .glossary-header h1::before {
+            content: "📖";
+            font-size: 0.8em;
+        }
+
+        .glossary-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            background: var(--lavender);
+            color: var(--purple);
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            border: 1px solid var(--line);
+        }
+
+        .glossary-badge::before {
+            content: "";
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 18px var(--green);
+        }
+
+        .subhead {
+            color: var(--muted);
+            font-size: 1rem;
+            margin-bottom: 28px;
+            border-left: 4px solid var(--green);
+            background: var(--soft);
+            border-radius: 0 12px 12px 0;
+            line-height: 1.6;
+            padding: 10px 18px;
+        }
+
+        /* ----- АЛФАВИТНАЯ НАВИГАЦИЯ (как pill-кнопки) ----- */
+        .alphabet-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 28px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid var(--line);
+        }
+
+        .alphabet-nav button {
+            background: transparent;
+            border: none;
+            font-family: var(--font-main);
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--purple);
+            padding: 6px 14px;
+            min-width: 38px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: 0.2s;
+            background: var(--soft);
+            border: 1px solid transparent;
+        }
+
+        .alphabet-nav button:hover {
+            background: var(--lavender);
+            transform: scale(0.96);
+        }
+
+        .alphabet-nav button.active {
+            background: var(--purple);
+            color: var(--white);
+            border-color: var(--purple);
+            box-shadow: 0 8px 24px rgba(56, 5, 108, 0.25);
+        }
+
+        .alphabet-nav button:focus-visible {
+            outline: 2px solid var(--purple);
+            outline-offset: 2px;
+        }
+
+        /* ----- ОСНОВНАЯ СЕТКА ----- */
+        .glossary-grid {
+            display: flex;
+            flex-direction: row;
+            gap: 24px;
+            min-height: 320px;
+        }
+
+        /* Буква слева */
+        .letter-column {
+            flex: 0 0 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 4px;
+        }
+
+        .letter-badge {
+            background: var(--soft);
+            border-radius: 40px;
+            width: 72px;
+            height: 72px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-display);
+            font-size: 2.6rem;
+            font-weight: 850;
+            color: var(--purple);
+            border: 2px solid var(--lavender);
+            box-shadow: 0 4px 12px rgba(56, 5, 108, 0.08);
+        }
+
+        /* Список слов */
+        .words-list {
+            flex: 1;
+            background: var(--soft-2);
+            border-radius: var(--radius-lg);
+            padding: 6px 6px 6px 4px;
+            border: 1px solid var(--line);
+            max-height: 440px;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+
+        .words-list ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .word-item {
+            padding: 12px 20px;
+            border-radius: var(--radius-md);
+            background: var(--white);
+            transition: 0.2s;
+            border: 1px solid var(--line);
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--ink);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.95rem;
+        }
+
+        .word-item:hover {
+            background: var(--soft);
+            border-color: var(--lavender);
+            transform: translateX(6px);
+            box-shadow: 0 4px 12px rgba(56, 5, 108, 0.06);
+        }
+
+        .word-item.active-term {
+            background: var(--lavender);
+            border-color: var(--purple);
+            box-shadow: 0 4px 16px rgba(56, 5, 108, 0.12);
+        }
+
+        .word-item .term-bullet {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: var(--purple);
+            border-radius: 50%;
+            opacity: 0.2;
+            flex-shrink: 0;
+        }
+
+        .word-item.active-term .term-bullet {
+            opacity: 1;
+            background: var(--purple);
+        }
+
+        /* Скролл */
+        .words-list::-webkit-scrollbar {
+            width: 5px;
+        }
+        .words-list::-webkit-scrollbar-track {
+            background: var(--soft);
+            border-radius: 20px;
+        }
+        .words-list::-webkit-scrollbar-thumb {
+            background: var(--lavender);
+            border-radius: 20px;
+        }
+        .words-list::-webkit-scrollbar-thumb:hover {
+            background: var(--violet);
+        }
+
+        /* ----- ПАНЕЛЬ ОПРЕДЕЛЕНИЯ (в стиле лонгрида) ----- */
+        .definition-panel {
+            margin-top: 24px;
+            background: var(--soft);
+            border-radius: var(--radius-lg);
+            padding: 24px 28px;
+            border: 1px solid var(--line);
+            transition: 0.25s ease;
+            min-height: 84px;
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+        }
+
+        .def-icon {
+            font-size: 1.8rem;
+            opacity: 0.7;
+            line-height: 1.2;
+            flex-shrink: 0;
+        }
+
+        .def-content {
+            flex: 1;
+        }
+
+        .def-term {
+            font-family: var(--font-display);
+            font-weight: 800;
+            font-size: 1.3rem;
+            color: var(--purple);
+            margin-bottom: 4px;
+            letter-spacing: -0.02em;
+        }
+
+        .def-text {
+            color: var(--muted);
+            line-height: 1.6;
+            font-size: 1rem;
+        }
+
+        .def-empty {
+            color: var(--muted);
+            font-style: italic;
+            opacity: 0.7;
+        }
+
+        /* ----- ПУСТОЕ СОСТОЯНИЕ ----- */
+        .empty-message {
+            padding: 28px 16px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 1rem;
+        }
+
+        /* ----- АДАПТИВНОСТЬ ----- */
+        @media (max-width: 760px) {
+            .glossary-card {
+                padding: 24px 16px;
+                border-radius: var(--radius-lg);
+            }
+            .glossary-grid {
+                flex-direction: column;
+                gap: 12px;
+            }
+            .letter-column {
+                flex: 0 0 auto;
+                align-items: flex-start;
+                padding-left: 4px;
+            }
+            .letter-badge {
+                width: 56px;
+                height: 56px;
+                font-size: 2rem;
+            }
+            .words-list {
+                max-height: 260px;
+            }
+            .alphabet-nav button {
+                padding: 4px 10px;
+                min-width: 32px;
+                font-size: 0.85rem;
+            }
+            .glossary-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .definition-panel {
+                flex-direction: column;
+                gap: 8px;
+                padding: 18px 20px;
+            }
+            .def-icon {
+                font-size: 1.4rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 8px;
+            }
+            .glossary-card {
+                padding: 16px 12px;
+            }
+            .word-item {
+                padding: 10px 14px;
+                font-size: 0.9rem;
+            }
+            .def-term {
+                font-size: 1.1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="glossary-card">
+        <!-- Заголовок в стиле лонгрида -->
+        <div class="glossary-header">
+            <h1>Глоссарий</h1>
+            <span class="glossary-badge">Интерактивный справочник</span>
+        </div>
+        <div class="subhead">Термины и определения — кликните по слову, чтобы узнать значение</div>
+
+        <!-- Алфавитная навигация -->
+        <div class="alphabet-nav" id="alphabetNav" role="tablist" aria-label="Алфавит"></div>
+
+        <!-- Основная область -->
+        <div class="glossary-grid">
+            <div class="letter-column">
+                <div class="letter-badge" id="currentLetter">А</div>
+            </div>
+            <div class="words-list" id="wordsList" role="list">
+                <ul id="wordsUl"></ul>
+            </div>
+        </div>
+
+        <!-- Панель определения -->
+        <div class="definition-panel" id="definitionPanel">
+            <div class="def-icon">📌</div>
+            <div class="def-content">
+                <div class="def-term" id="defTerm">Выберите термин</div>
+                <div class="def-text" id="defText">Нажмите на слово, чтобы увидеть определение</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ----- ДАННЫЕ ГЛОССАРИЯ (МРКП обновлено) -----
+            var glossaryData = [
+                { term: "OASIS", definition: "Информационная система учета ДМС" },
+                { term: "Андеррайтинг", definition: "Это глубокий анализ и оценка финансовых рисков, которые проводит специалист (андеррайтер) или финансовая организация перед заключением сделки." },
+                { term: "Базовый объем", definition: "Это минимальный набор медицинских услуг, который включает амбулаторно-поликлиническое обслуживание, вызов врача на дом, базовые лабораторные анализы и инструментальную диагностику." },
+                { term: "Битрикс", definition: "Комплексная CRM-система и корпоративный портал для организации работы в компании" },
+                { term: "Демо", definition: "(сокращение от «демонстрационная версия») — это предварительная, пробная или ограниченная версия, созданная для показа ключевых возможностей перед полноценным запуском." },
+                { term: "Демография", definition: "Распределение коллектива по полу и возрасту." },
+                { term: "ДМС", definition: "Добровольное медицинское страхование" },
+                { term: "Кластеры", definition: "Онлайн калькулятор, который используется для расчета коммерческого предложения клиенту." },
+                { term: "КП", definition: "Коммерческое предложение" },
+                { term: "ЛБ", definition: "Линия бизнеса" },
+                { term: "ЛПУ", definition: "Лечебно-профилактическое учреждение" },
+                { term: "МИС / MIS", definition: "Онлайн-калькулятор стоимости МИС (Медицинской информационной системы)" },
+                { term: "МКАД", definition: "Московская кольцевая автомобильная дорога" },
+                { term: "МРКП", definition: "Отдел поддержки продаж ДМС" },
+                { term: "ПНД", definition: "Помощь на дому" },
+                { term: "Сетевая папка", definition: "Общая папка на сервере компании, к которой имеют доступ сотрудники" },
+                { term: "СМП", definition: "Скорая медицинская помощь" },
+                { term: "Сотрудник ТО", definition: "Сотрудник Территориального Отдела, Сотрудник Тендерного Отдела, Сотрудник с опцией «ТО» (Технический Осмотр / Транспортный Отдел)" },
+                { term: "Статистика", definition: "Статистика в ДМС — это ключевой инструмент для расчета тарифов, оценки рентабельности договоров и контроля за тем, как застрахованные сотрудники пользуются медицинскими услугами." },
+                { term: "Субкатегория", definition: "В ДМС — это конкретное медицинское направление или специализированный блок услуг, который детализирует общую программу страхования." },
+                { term: "Текущий объем", definition: "Действующий объем программы и ЛПУ" },
+                { term: "Тендеры по ФЗ", definition: "Это официальные государственные и корпоративные закупки, которые проводятся в строгом соответствии с российским законодательством через специализированные электронные торговые площадки (ЭТП)." },
+                { term: "ТЗ", definition: "Техническое задание" },
+                { term: "ТО", definition: "Тендерный отдел или техосмотр или территориальный отдел, что имеется в виду?" },
+                { term: "Управление Комплаенс", definition: "Внутренний контроль в компании, который обеспечивает ведение бизнеса в строгом соответствии с законами, государственными нормативными актами, отраслевыми стандартами и внутренними корпоративными правилами." },
+                { term: "Файл-загрузчик", definition: "Файл, предназначенный для массовой загрузки информации в базу данных." },
+                { term: "ФЛ", definition: "Физическое лицо" },
+                { term: "ЭТП", definition: "Электронная торговая площадка" }
+            ];
+
+            // ----- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ -----
+            function getFirstLetter(term) {
+                var trimmed = term.trim();
+                if (!trimmed) return '#';
+                return trimmed.charAt(0).toUpperCase();
+            }
+
+            function buildDictionary(data) {
+                var map = new Map();
+                data.forEach(function(item) {
+                    var letter = getFirstLetter(item.term);
+                    if (!map.has(letter)) {
+                        map.set(letter, []);
+                    }
+                    map.get(letter).push(item);
+                });
+                var letters = Array.from(map.keys()).sort(function(a, b) {
+                    var order = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯABCDEFGHIJKLMNOPQRSTUVWXYZ';
+                    var idxA = order.indexOf(a);
+                    var idxB = order.indexOf(b);
+                    if (idxA === -1 && idxB === -1) return a.localeCompare(b);
+                    if (idxA === -1) return 1;
+                    if (idxB === -1) return -1;
+                    return idxA - idxB;
+                });
+                for (var pair of map.entries()) {
+                    var items = pair[1];
+                    items.sort(function(a, b) {
+                        return a.term.localeCompare(b.term, 'ru', { sensitivity: 'base' });
+                    });
+                }
+                return { map: map, letters: letters };
+            }
+
+            var dictionary = buildDictionary(glossaryData);
+            var dictionaryMap = dictionary.map;
+            var availableLetters = dictionary.letters;
+            var currentLetter = availableLetters.length > 0 ? availableLetters[0] : 'А';
+            var activeTerm = null;
+
+            // DOM
+            var alphabetNav = document.getElementById('alphabetNav');
+            var wordsUl = document.getElementById('wordsUl');
+            var currentLetterEl = document.getElementById('currentLetter');
+            var defTerm = document.getElementById('defTerm');
+            var defText = document.getElementById('defText');
+
+            // ----- ОСНОВНЫЕ ФУНКЦИИ -----
+            function renderAlphabet() {
+                alphabetNav.innerHTML = '';
+                availableLetters.forEach(function(letter) {
+                    var btn = document.createElement('button');
+                    btn.textContent = letter;
+                    btn.setAttribute('role', 'tab');
+                    btn.setAttribute('aria-label', 'Буква ' + letter);
+                    if (letter === currentLetter) {
+                        btn.classList.add('active');
+                    }
+                    btn.addEventListener('click', function() {
+                        setCurrentLetter(letter);
+                    });
+                    alphabetNav.appendChild(btn);
+                });
+            }
+
+            function setCurrentLetter(letter) {
+                if (!dictionaryMap.has(letter)) return;
+                currentLetter = letter;
+                var buttons = document.querySelectorAll('.alphabet-nav button');
+                buttons.forEach(function(btn) {
+                    if (btn.textContent === letter) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                });
+                currentLetterEl.textContent = letter;
+                renderWords(letter);
+                var items = dictionaryMap.get(letter) || [];
+                var found = null;
+                for (var i = 0; i < items.length; i++) {
+                    if (items[i].term === activeTerm) {
+                        found = items[i];
+                        break;
+                    }
+                }
+                if (found) {
+                    showDefinition(found.term, found.definition);
+                    highlightWord(found.term);
+                } else {
+                    if (items.length > 0) {
+                        var firstItem = items[0];
+                        activeTerm = firstItem.term;
+                        showDefinition(firstItem.term, firstItem.definition);
+                        highlightWord(firstItem.term);
+                    } else {
+                        clearDefinition();
+                        activeTerm = null;
+                        highlightWord(null);
+                    }
+                }
+            }
+
+            function renderWords(letter) {
+                wordsUl.innerHTML = '';
+                var items = dictionaryMap.get(letter) || [];
+                if (items.length === 0) {
+                    wordsUl.innerHTML = '<li class="empty-message">Нет терминов</li>';
+                    return;
+                }
+                items.forEach(function(item) {
+                    var li = document.createElement('li');
+                    li.setAttribute('role', 'listitem');
+                    var div = document.createElement('div');
+                    div.className = 'word-item';
+                    if (item.term === activeTerm) {
+                        div.classList.add('active-term');
+                    }
+                    div.innerHTML = '<span class="term-bullet"></span> ' + item.term;
+                    div.addEventListener('click', function() {
+                        activeTerm = item.term;
+                        showDefinition(item.term, item.definition);
+                        highlightWord(item.term);
+                    });
+                    li.appendChild(div);
+                    wordsUl.appendChild(li);
+                });
+            }
+
+            function showDefinition(term, definition) {
+                defTerm.textContent = term;
+                defText.textContent = definition || 'Определение отсутствует';
+            }
+
+            function clearDefinition() {
+                defTerm.textContent = '—';
+                defText.textContent = 'Выберите термин из списка';
+            }
+
+            function highlightWord(term) {
+                var items = document.querySelectorAll('.word-item');
+                items.forEach(function(el) {
+                    el.classList.remove('active-term');
+                    if (el.textContent.trim() === term) {
+                        el.classList.add('active-term');
+                    }
+                });
+            }
+
+            // ----- ИНИЦИАЛИЗАЦИЯ -----
+            function init() {
+                renderAlphabet();
+                if (availableLetters.length > 0) {
+                    var firstLetter = availableLetters[0];
+                    currentLetter = firstLetter;
+                    currentLetterEl.textContent = firstLetter;
+                    var items = dictionaryMap.get(firstLetter);
+                    if (items && items.length > 0) {
+                        var firstItem = items[0];
+                        activeTerm = firstItem.term;
+                        showDefinition(firstItem.term, firstItem.definition);
+                        renderWords(firstLetter);
+                        highlightWord(firstItem.term);
+                    } else {
+                        renderWords(firstLetter);
+                        clearDefinition();
+                    }
+                } else {
+                    wordsUl.innerHTML = '<li class="empty-message">Словарь пуст</li>';
+                    currentLetterEl.textContent = '—';
+                    clearDefinition();
+                }
+            }
+
+            init();
+        })();
+    </script>
+
+</body>
+</html>
